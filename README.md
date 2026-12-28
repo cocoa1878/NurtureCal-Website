@@ -23,7 +23,7 @@ Open `http://localhost:3000`.
 ## Deploy to Vercel
 
 1. Log in with `vercel login`
-2. Link this folder to the existing `copeland` Vercel project
+2. Verify the existing `nurturecal` project under `corinne-s-projects-063ebf78` before changing settings. The GitHub integration builds previews for branches and deploys `main` to production.
 3. Add these environment variables in Vercel:
    - `RESEND_API_KEY`
    - `RESEND_FROM_EMAIL`
@@ -44,7 +44,7 @@ Run the SQL in `supabase/waitlist_signups.sql` against the target Supabase proje
 
 ## Private Owner Guide weekly report
 
-The signed-in home page at `/owner-guide` displays the last seven complete calendar days in America/Chicago. Existing sign-in and sign-out still apply. The server checks the owner session before requesting or returning any weekly data. It keeps successful aggregate results in memory for up to 15 minutes on each server instance and starts a new week at local midnight. A slow or failed query leaves the guide links available. Missing data is never replaced with sample values.
+Without a reporting key the original four-question guide stays in place. After setting the private key in Vercel and redeploying, the signed-in home page at `/owner-guide` displays the last seven complete calendar days in America/Chicago. Existing sign-in and sign-out still apply. The server checks the owner session before requesting or returning any weekly data. It keeps successful aggregate results in memory for up to 15 minutes on each server instance and starts a new week at local midnight. A slow or failed query leaves the guide links available. Missing data is never replaced with sample values.
 
 Configure the following only in the website's private server environment. Keep reporting values out of source control, browser variables and build logs.
 

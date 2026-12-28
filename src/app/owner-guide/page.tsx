@@ -23,10 +23,34 @@ type OwnerGuidePageProps = {
 };
 
 const shortcuts = [
-  { href: "/owner-guide/downloads", icon: "↓", title: "How many downloaded?" },
-  { href: "/owner-guide/members", icon: "♥", title: "How many are paying?" },
-  { href: "/owner-guide/apple-ads", icon: "↗", title: "How are my ads doing?" },
-  { href: "/owner-guide/billing", icon: "$", title: "What invoices are due?" },
+  {
+    href: "/owner-guide/downloads",
+    icon: "↓",
+    title: "How many downloaded?",
+    copy: "See new Apple and Android downloads.",
+    tone: "teal",
+  },
+  {
+    href: "/owner-guide/members",
+    icon: "♥",
+    title: "How many are paying?",
+    copy: "See trials, members, and subscription revenue.",
+    tone: "orange",
+  },
+  {
+    href: "/owner-guide/apple-ads",
+    icon: "↗",
+    title: "How are my ads doing?",
+    copy: "See spend, installs, and cost per install.",
+    tone: "gold",
+  },
+  {
+    href: "/owner-guide/billing",
+    icon: "$",
+    title: "What invoices are due?",
+    copy: "See payment history and open secure invoices.",
+    tone: "teal",
+  },
 ] as const;
 
 const shortDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
@@ -140,12 +164,47 @@ async function WeeklyReport() {
   );
 }
 
+function GuideWithoutReport() {
+  return (
+    <GuideShell>
+      <header className={styles.topbar}>
+        <span>Guide updated July 9, 2026</span>
+        <span className={styles.avatar} aria-label="Account owner">N</span>
+      </header>
+
+      <section className={styles.homeHero}>
+        <p className={styles.eyebrow}>Your NurtureCal owner guide</p>
+        <h1>What would you like to check?</h1>
+        <p className={styles.heroIntro}>Choose the question that sounds most like yours. We’ll take you directly to the right place and show you exactly what to look for.</p>
+
+        <div className={styles.questionGrid}>
+          {shortcuts.map((card) => (
+            <Link className={styles.questionCard} data-tone={card.tone} href={card.href} key={card.href}>
+              <span className={styles.questionIcon} aria-hidden="true">{card.icon}</span>
+              <strong>{card.title}</strong>
+              <span>{card.copy}</span>
+              <i aria-hidden="true">→</i>
+            </Link>
+          ))}
+        </div>
+
+        <p className={styles.returnNote}><i /> You’ll always return to this page when you sign in.</p>
+      </section>
+    </GuideShell>
+  );
+}
+
 export default async function OwnerGuidePage({ searchParams }: OwnerGuidePageProps) {
   const authenticated = await isOwnerAuthenticated();
   const query = await searchParams;
 
   if (!authenticated) {
     return <LoginView hasError={query.error === "incorrect-password"} />;
+  }
+
+  // Keep the original guide available until reporting is configured.
+  if (!process.env.OWNER_POSTHOG_QUERY_KEY?.trim()) {
+    return <GuideWithoutReport />;
   }
 
   return (
