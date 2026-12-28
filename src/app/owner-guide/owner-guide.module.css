@@ -376,3 +376,60 @@
 @media (prefers-reduced-motion: reduce) {
   .navLink, .questionCard { transition: none; }
 }
+
+.shell:has(.weeklyHome) {
+  font: 15px "Avenir Next", Arial, sans-serif;
+}
+
+.shell:has(.weeklyHome) .signOutButton { font: inherit; }
+.main:has(.weeklyHome) { padding-top: 24px; padding-bottom: 36px; }
+
+.weeklyHome {
+  position: relative;
+  z-index: 1;
+  font-size: 15px;
+}
+
+.weeklyHome .homeHero { margin: 26px auto 0; }
+
+.weeklyHome .homeHero h1 {
+  margin: 10px 0 12px;
+  font-size: clamp(35px, 4.5vw, 59px);
+}
+
+.weeklyHome .eyebrow { color: #496a62; }
+
+@media (max-width: 920px) {
+  .shell:has(.weeklyHome) { grid-template-rows: auto 1fr; }
+  .weeklyHome .homeHero { margin-top: 16px; }
+}
+
+@media (max-width: 620px) {
+  .shell:has(.weeklyHome) .sidebar { padding: 12px 12px 6px; }
+
+  .shell:has(.weeklyHome) .navigation {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    margin-top: 8px;
+    padding-bottom: 3px;
+  }
+
+  .shell:has(.weeklyHome) .navLink {
+    min-height: 42px;
+    padding: 9px 0;
+    font-size: clamp(12px, 3.4vw, 14px);
+  }
+
+  .shell:has(.weeklyHome) .navLink:first-child { display: none; }
+  .main:has(.weeklyHome) { padding-top: 14px; }
+  .weeklyHome .homeHero { margin-top: 9px; }
+
+  .weeklyHome .homeHero h1 {
+    font-size: clamp(29px, 7.9vw, 36px);
+    letter-spacing: -.05em;
+  }
+
+  .weeklyHome .topbar { font-size: 12px; }
+  .weeklyHome .avatar { width: 30px; height: 30px; }
+  .weeklyHome .eyebrow { font-size: 11px; }
+}

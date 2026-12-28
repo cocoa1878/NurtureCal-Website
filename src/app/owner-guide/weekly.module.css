@@ -1,0 +1,260 @@
+.lead {
+  max-width: 710px;
+  margin: 0 0 22px;
+  color: #445f59;
+  font-size: 17px;
+  line-height: 1.55;
+}
+
+.lead b { color: #124d47; }
+
+.book {
+  overflow: hidden;
+  border: 1px solid #dae3dc;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 9px 30px #203e3509;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 25px 0;
+}
+
+.stat {
+  min-width: 0;
+  padding: 0 clamp(14px, 2vw, 28px);
+}
+
+.stat + .stat { border-left: 1px solid #dae5de; }
+
+.stat span {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.stat strong {
+  display: block;
+  margin: 10px 0;
+  color: #10483f;
+  font: normal clamp(30px, 3.8vw, 52px)/1.1 Georgia, serif;
+  letter-spacing: -.04em;
+  overflow-wrap: anywhere;
+}
+
+.stat small, .muted {
+  color: #526963;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.read {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 19px 24px;
+  color: #194d47;
+  background: #e5f1ec;
+  line-height: 1.5;
+}
+
+.read p {
+  flex: 1;
+  margin: 0;
+}
+
+.primary {
+  display: inline-block;
+  padding: 12px 19px;
+  border: 0;
+  border-radius: 11px;
+  color: #fff;
+  background: #15564f;
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.primary:hover { background: #003431; }
+
+.primary:focus-visible,
+.quick a:focus-visible,
+.report summary:focus-visible {
+  outline: 3px solid #d48134;
+  outline-offset: 2px;
+}
+
+.note {
+  margin-block: 18px;
+  padding: 18px 22px;
+  border: 1px solid #d1dfd2;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.members {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 13px;
+  margin: 15px 0 0;
+  padding: 14px 20px;
+  border: 1px solid #dce7e0;
+  border-radius: 15px;
+  background: #fff;
+}
+
+.members b { color: #145750; }
+.members i { color: #a35620; font-size: 15px; font-style: normal; }
+.members span { font-size: 14px; }
+.members small { margin-left: auto; color: #556962; }
+
+.report { margin: 20px 0; }
+
+.report details {
+  padding: 16px 2px;
+  border-top: 1px solid #d5e2da;
+}
+
+.report summary {
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.report .muted { margin: 8px 0; }
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 9px 0;
+}
+
+.row b { text-align: right; }
+
+.bar {
+  display: flex;
+  height: 9px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #f6c597;
+}
+
+.bar i { background: #207068; }
+
+.shortcuts {
+  max-width: 880px;
+  margin-inline: auto;
+}
+
+.topics {
+  margin: 28px 0 14px;
+  font: 600 25px Georgia, serif;
+}
+
+.quick {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.quick a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px;
+  border: 1px solid #dbe3dc;
+  border-radius: 14px;
+  background: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.quick a:hover { border-color: #9cb9af; }
+
+.quick b {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  background: #e2f1ed;
+  font-size: 15px;
+}
+
+.quick a:nth-child(2) b { color: #a35620; background: #ffefdc; }
+.quick a:nth-child(3) b { color: #6d5a18; background: #f7efc9; }
+.quick i { margin-left: auto; font-style: normal; }
+
+@media (max-width: 620px) {
+  .lead {
+    margin-bottom: 15px;
+    font-size: 16px;
+  }
+
+  .stats {
+    grid-template-columns: 1fr;
+    padding: 4px 17px;
+  }
+
+  .stat {
+    display: grid;
+    grid-template-columns: 1fr minmax(0, auto);
+    align-items: center;
+    column-gap: 8px;
+    padding: 13px 0;
+  }
+
+  .stat + .stat {
+    border: 0;
+    border-top: 1px solid #dde6e2;
+  }
+
+  .stat strong {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    margin: 0;
+    font-size: 31px;
+  }
+
+  .stat span { font-size: 14px; }
+  .stat small { font-size: 13px; }
+
+  .read {
+    display: block;
+    padding: 15px 17px;
+  }
+
+  .read button {
+    width: 100%;
+    margin-top: 10px;
+  }
+
+  .members {
+    gap: 5px 12px;
+    padding: 14px 17px;
+  }
+
+  .members small {
+    width: 100%;
+    margin: 3px 0;
+  }
+
+  .row { font-size: 14px; }
+
+  .topics {
+    margin-top: 21px;
+    font-size: 22px;
+  }
+
+  .quick { grid-template-columns: 1fr; }
+}
