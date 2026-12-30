@@ -1,11 +1,14 @@
-import type { MembershipSnapshot, ScanVersion, WeeklyActivity } from "./owner-week-types";
+import type { MembershipSnapshot, OwnerReportRow, OwnerWeek, ScanVersion, WeeklyActivity } from "./owner-week-types";
 
 const chicago = new Intl.DateTimeFormat("en-CA", {
   timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit",
 });
 
 export function weekDates(now: Date) {
-  const updated = chicago.format(now);
+  return reportDates(chicago.format(now));
+}
+
+function reportDates(updated: string) {
   // Subtract calendar days from the Chicago date, including across DST changes.
   const ago = (days: number) => new Date(Date.parse(updated) - days * 86400000).toISOString().slice(0, 10);
   return { start: ago(7), end: ago(1), updated, previousStart: ago(14) };
@@ -16,14 +19,25 @@ function count(n: unknown): number {
   return n;
 }
 
-export function parseMembership(raw: string | undefined): MembershipSnapshot | null {
-  if (!raw) return null;
+function isCalendarDate(value: unknown): value is string {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value && typeof value === "object" && !Array.isArray(value));
+}
+
+export function parseMembership(payload: unknown): MembershipSnapshot | null {
+  if (!isRecord(payload)) return null;
   try {
-    const { asOf, active, renewing, ending } = JSON.parse(raw);
-    if (typeof asOf !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(asOf) ||
-        new Date(asOf).toISOString().slice(0, 10) !== asOf ||
-        count(renewing) + count(ending) !== count(active)) return null;
-    return { asOf, active, renewing, ending };
+    const { asOf } = payload;
+    const active = count(payload.active);
+    const renewing = count(payload.renewing);
+    const ending = count(payload.ending);
+    const billingIssue = count(payload.billingIssue);
+    if (!isCalendarDate(asOf) || renewing + ending + billingIssue !== active) return null;
+    return { asOf, active, renewing, ending, billingIssue };
   } catch {
     return null;
   }
@@ -66,6 +80,37 @@ export function parseActivity(totals: unknown, funnels: unknown, versions: unkno
     paywallVisits, purchases, versions: parseVersions(versions),
     averageSeconds: durationCount ? Math.round(durationSumMs / durationCount / 100) / 10 : null,
   };
+}
+
+export function readOwnerWeek(rows: OwnerReportRow[], now: Date): OwnerWeek {
+  const current = weekDates(now);
+  const report = rows.find(({ source }) => source === "activity");
+  const snapshot = rows.find(({ source }) => source === "membership");
+  const membership = parseMembership(snapshot?.payload);
+  const week: OwnerWeek = {
+    ...current,
+    today: current.updated,
+    activity: null,
+    activityUpdatedAt: null,
+    membership: membership && membership.asOf === snapshot?.as_of && membership.asOf <= current.updated
+      ? membership
+      : null,
+  };
+
+  if (!report || !isCalendarDate(report.as_of) || report.as_of > week.today ||
+      !isRecord(report.payload) || !Number.isFinite(Date.parse(report.updated_at))) return week;
+
+  try {
+    const { totals, funnels, versions } = report.payload;
+    return {
+      ...week,
+      ...reportDates(report.as_of),
+      activity: parseActivity(totals, funnels, versions),
+      activityUpdatedAt: new Date(report.updated_at).toISOString(),
+    };
+  } catch {
+    return week;
+  }
 }
 
 // Only internally computed calendar dates enter these fixed, aggregate-only queries.

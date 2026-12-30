@@ -1,5 +1,7 @@
+import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import Stripe from "stripe";
+import type { OwnerReportRow } from "./owner-week-types";
 
 export type OwnerBillingInvoice = {
   id: string;
@@ -29,6 +31,12 @@ export const NURTURECAL_STRIPE_CUSTOMER_ID = "cus_UBI6udcJrbAw82";
 type BillingDatabase = {
   public: {
     Tables: {
+      owner_weekly_reports: {
+        Row: OwnerReportRow;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       owner_billing_invoices: {
         Row: OwnerBillingInvoice;
         Insert: Partial<OwnerBillingInvoice> & {

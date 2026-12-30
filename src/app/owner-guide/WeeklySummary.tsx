@@ -136,7 +136,7 @@ function ReportDetails({ activity, heading }: { activity: WeeklyActivity; headin
         <Row label="Finished within one day" value={activity.setupsFinished} />
         <Row label="Reached the subscription screen" value={activity.paywallVisits} />
         <Row label="Purchases or trials within one day of a visit" value={activity.purchases} />
-        <p className={styles.muted}>Each anonymous ID counts once per step, even across repeat visits. A return visit with a new ID can count again. For paying members, use your Members guide.</p>
+        <p className={styles.muted}>Each anonymous ID counts once per step, even across repeat visits. A return visit with a new ID can count again. For paid subscriptions, use your Members guide.</p>
       </details>
       <details>
         <summary>How often was the app used?</summary>
@@ -162,10 +162,11 @@ type WeeklySummaryProps = {
   activity: SummaryActivity;
   hasScans: boolean;
   updated: string;
+  updatedAt: string;
   children: ReactNode;
 };
 
-export default function WeeklySummary({ activity, hasScans, updated, children }: WeeklySummaryProps) {
+export default function WeeklySummary({ activity, hasScans, updated, updatedAt, children }: WeeklySummaryProps) {
   const [expanded, setExpanded] = useState(false);
   const [details, setDetails] = useState<WeeklyActivity | null>();
   const detailsInFlight = useRef(false);
@@ -184,7 +185,7 @@ export default function WeeklySummary({ activity, hasScans, updated, children }:
     setDetails(undefined);
 
     try {
-      setDetails(await loadWeeklyDetails(updated));
+      setDetails(await loadWeeklyDetails(updated, updatedAt));
     } catch {
       setDetails(null);
     } finally {
@@ -277,10 +278,10 @@ export default function WeeklySummary({ activity, hasScans, updated, children }:
 
       <section className={styles.report} id="weekly-report" aria-label="Weekly report details" hidden={!expanded}>
         {expanded && details && <ReportDetails activity={details} heading={scannerHeading} />}
-        {expanded && details === undefined && <p role="status">Getting this week’s details…</p>}
+        {expanded && details === undefined && <p role="status">Getting report details…</p>}
         {expanded && details === null && (
           <>
-            <p role="alert">This week’s details are unavailable.</p>
+            <p role="alert">Report details are unavailable.</p>
             <button className={styles.primary} type="button" onClick={retryDetails}>Try again</button>
           </>
         )}

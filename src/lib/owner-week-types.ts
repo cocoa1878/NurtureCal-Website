@@ -36,12 +36,22 @@ export type MembershipSnapshot = {
   active: number;
   renewing: number;
   ending: number;
+  billingIssue: number;
+};
+
+export type OwnerReportRow = {
+  source: string;
+  as_of: string;
+  updated_at: string;
+  payload: unknown;
 };
 
 export type OwnerWeek = {
   start: string;
   end: string;
   updated: string;
+  today: string;
   activity: WeeklyActivity | null;
+  activityUpdatedAt: string | null;
   membership: MembershipSnapshot | null;
 };

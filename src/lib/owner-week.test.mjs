@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseActivity, parseMembership, weekDates } from "./weekly-data.ts";
+import { parseActivity, parseMembership, readOwnerWeek, weekDates } from "./weekly-data.ts";
 
 const totals = [[35, 23, 12, 8, 4, 6, 3, 25_750, 5, 2, 1, 2, 20, 4, 4, 2, 5]];
 const funnels = [[7, 5, 4, 1]];
@@ -23,33 +23,89 @@ test("uses the last seven completed Chicago dates across daylight saving changes
   }
 });
 
-test("keeps recorded zero members and exposes only reporting fields", () => {
-  const empty = { asOf: "2028-02-29", active: 0, renewing: 0, ending: 0 };
-  assert.deepEqual(parseMembership(JSON.stringify(empty)), empty);
+test("keeps recorded zero subscriptions and exposes only reporting fields", () => {
+  const empty = { asOf: "2028-02-29", active: 0, renewing: 0, ending: 0, billingIssue: 0 };
+  assert.deepEqual(parseMembership(empty), empty);
 
-  const snapshot = { asOf: "2026-12-28", active: 8, renewing: 7, ending: 1 };
-  assert.deepEqual(parseMembership(JSON.stringify({ ...snapshot, extra: "discard me" })), snapshot);
+  const snapshot = { asOf: "2026-12-28", active: 9, renewing: 7, ending: 1, billingIssue: 1 };
+  assert.deepEqual(parseMembership({ ...snapshot, extra: "discard me" }), snapshot);
 });
 
 test("treats missing or invalid membership as unavailable", () => {
-  const snapshot = { asOf: "2026-12-28", active: 8, renewing: 7, ending: 1 };
+  const snapshot = { asOf: "2026-12-28", active: 8, renewing: 7, ending: 1, billingIssue: 0 };
   const invalid = [
     undefined,
-    "",
-    "{",
-    "null",
-    "[]",
-    JSON.stringify({ asOf: snapshot.asOf, active: 8, renewing: 7 }),
-    JSON.stringify({ ...snapshot, asOf: "2026-02-29" }),
-    JSON.stringify({ ...snapshot, active: 9 }),
-    JSON.stringify({ ...snapshot, renewing: 9, ending: -1 }),
-    JSON.stringify({ ...snapshot, renewing: 7.5, ending: 0.5 }),
-    JSON.stringify({ ...snapshot, active: "8" }),
+    null,
+    [],
+    JSON.stringify(snapshot),
+    { asOf: snapshot.asOf, active: 8, renewing: 7, billingIssue: 0 },
+    { ...snapshot, asOf: "2026-02-29" },
+    { ...snapshot, active: 9 },
+    { ...snapshot, renewing: 9, ending: -1 },
+    { ...snapshot, renewing: 7.5, ending: 0.5 },
+    { ...snapshot, active: "8" },
+    { ...snapshot, billingIssue: 1 },
+    { ...snapshot, billingIssue: null },
+    { ...snapshot, billingIssue: undefined },
   ];
 
   for (const input of invalid) {
     assert.equal(parseMembership(input), null, String(input));
   }
+});
+
+const now = new Date("2026-12-30T13:00:00Z");
+const activityRow = {
+  source: "activity",
+  as_of: "2026-12-29",
+  updated_at: "2026-12-29T12:34:56+00:00",
+  payload: { totals, funnels, versions },
+};
+const membershipRow = {
+  source: "membership",
+  as_of: "2026-12-30",
+  updated_at: "2026-12-30T12:34:56+00:00",
+  payload: { asOf: "2026-12-30", active: 8, renewing: 6, ending: 1, billingIssue: 1 },
+};
+
+test("keeps an earlier activity window and a current membership snapshot independently dated", () => {
+  const week = readOwnerWeek([membershipRow, activityRow], now);
+  assert.equal(week.today, "2026-12-30");
+  assert.equal(week.updated, "2026-12-29");
+  assert.equal(week.start, "2026-12-22");
+  assert.equal(week.end, "2026-12-28");
+  assert.equal(week.activityUpdatedAt, "2026-12-29T12:34:56.000Z");
+  assert.equal(week.activity.meals, 35);
+  assert.equal(week.activity.versions.length, 2);
+  assert.deepEqual(week.membership, membershipRow.payload);
+});
+
+test("keeps either healthy source visible when the other is missing or invalid", () => {
+  const malformedActivity = { ...activityRow, payload: { totals, funnels, versions: [["ios", "unexpected label"]] } };
+  for (const rows of [[membershipRow], [membershipRow, malformedActivity]]) {
+    const week = readOwnerWeek(rows, now);
+    assert.equal(week.updated, "2026-12-30");
+    assert.equal(week.activity, null);
+    assert.equal(week.activityUpdatedAt, null);
+    assert.deepEqual(week.membership, membershipRow.payload);
+  }
+
+  const mismatchedMembership = { ...membershipRow, as_of: "2026-12-29" };
+  for (const rows of [[activityRow], [activityRow, mismatchedMembership]]) {
+    const week = readOwnerWeek(rows, now);
+    assert.equal(week.activity.meals, 35);
+    assert.equal(week.membership, null);
+  }
+});
+
+test("rejects rows dated after the current Chicago day and activity without a valid write timestamp", () => {
+  const previousDayInChicago = new Date("2026-12-30T04:00:00Z");
+  const week = readOwnerWeek([{ ...activityRow, as_of: "2026-12-30" }, membershipRow], previousDayInChicago);
+  assert.equal(week.updated, "2026-12-29");
+  assert.equal(week.activity, null);
+  assert.equal(week.membership, null);
+  assert.equal(readOwnerWeek([{ ...activityRow, updated_at: "invalid" }], now).activity, null);
+  assert.equal(readOwnerWeek([{ ...activityRow, as_of: "2026-11-31" }], now).activity, null);
 });
 
 test("maps aggregate and version rows to the weekly reporting fields", () => {

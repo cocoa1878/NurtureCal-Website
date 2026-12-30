@@ -59,8 +59,9 @@ const longDate = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric
 const longDateWithYear = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 const formatCount = new Intl.NumberFormat("en-US").format;
 
-function formatWeek(start: string, end: string) {
-  const dateFormat = start.slice(0, 4) === end.slice(0, 4) ? longDate : longDateWithYear;
+function formatWeek(start: string, end: string, today: string) {
+  const year = today.slice(0, 4);
+  const dateFormat = start.startsWith(year) && end.startsWith(year) ? longDate : longDateWithYear;
 
   return dateFormat.formatRange(new Date(start), new Date(end)).replace(/\s*–\s*/g, "–");
 }
@@ -69,18 +70,20 @@ type WeekHeadingProps = {
   children: ReactNode;
   dates: Pick<OwnerWeek, "start" | "end" | "updated">;
   showUpdated?: boolean;
+  today?: string;
 };
 
-function WeekHeading({ children, dates, showUpdated }: WeekHeadingProps) {
+function WeekHeading({ children, dates, showUpdated, today = dates.updated }: WeekHeadingProps) {
+  const updateFormat = dates.updated.slice(0, 4) === today.slice(0, 4) ? shortDate : shortDateWithYear;
   return (
     <>
       <header className={styles.topbar}>
         <span>
-          {formatWeek(dates.start, dates.end)}
+          {formatWeek(dates.start, dates.end, today)}
           {showUpdated && (
             <>
               {"  ·  "}Updated{" "}
-              <time dateTime={dates.updated}>{shortDate.format(new Date(dates.updated))}</time>
+              <time dateTime={dates.updated}>{updateFormat.format(new Date(dates.updated))}</time>
             </>
           )}
         </span>
@@ -95,7 +98,7 @@ function WeekHeading({ children, dates, showUpdated }: WeekHeadingProps) {
   );
 }
 
-function ReportStatus({ loading = false }: { loading?: boolean }) {
+function ReportStatus({ loading = false, showsEarlierReport = false }: { loading?: boolean; showsEarlierReport?: boolean }) {
   return (
     <section className={weekly.note} role="status">
       {loading ? (
@@ -106,7 +109,9 @@ function ReportStatus({ loading = false }: { loading?: boolean }) {
       ) : (
         <>
           <b>This week’s report is delayed.</b>
-          <p>The last update didn’t finish. Your guide and invoices are still available.</p>
+          <p>{showsEarlierReport
+            ? "Showing the last available activity for the dates above."
+            : "The last update didn’t finish. Your guide and invoices are still available."}</p>
           <a className={weekly.primary} href="/owner-guide">Try again</a>
         </>
       )}
@@ -114,53 +119,67 @@ function ReportStatus({ loading = false }: { loading?: boolean }) {
   );
 }
 
-function Membership({ snapshot, updated }: { snapshot: MembershipSnapshot; updated: string }) {
-  const { active, renewing, ending, asOf } = snapshot;
-  const dateFormat = asOf.slice(0, 4) === updated.slice(0, 4) ? shortDate : shortDateWithYear;
+function Membership({ snapshot, today }: { snapshot: MembershipSnapshot; today: string }) {
+  const { active, renewing, ending, asOf, billingIssue } = snapshot;
+  const dateFormat = asOf.slice(0, 4) === today.slice(0, 4) ? shortDate : shortDateWithYear;
 
   return (
     <section className={weekly.members} aria-label="Membership snapshot">
-      <b><i aria-hidden="true">♥</i> {formatCount(active)} paying {active === 1 ? "member" : "members"}</b>
-      <span>{formatCount(renewing)} set to renew · {formatCount(ending)} ending</span>
-      <small>Membership snapshot · <time dateTime={asOf}>{dateFormat.format(new Date(asOf))}</time></small>
+      <b><i aria-hidden="true">♥</i> {formatCount(active)} active {active === 1 ? "subscription" : "subscriptions"}</b>
+      <span>
+        {formatCount(renewing)} set to renew · {formatCount(ending)} ending
+        {billingIssue ? ` · ${formatCount(billingIssue)} with billing ${billingIssue === 1 ? "issue" : "issues"}` : ""}
+      </span>
+      <small>
+        {asOf === today ? "Membership snapshot" : "Last available membership snapshot"}
+        {" · "}<time dateTime={asOf}>{dateFormat.format(new Date(asOf))}</time>
+      </small>
     </section>
   );
 }
 
 async function WeeklyReport() {
   const week = await getOwnerWeek().catch(() => null);
-  const membership = week?.membership && <Membership snapshot={week.membership} updated={week.updated} />;
-  const activity = week?.activity;
+  if (!week) return <GuideWithoutReport />;
+
+  const membership = week.membership && <Membership snapshot={week.membership} today={week.today} />;
+  const { activity, activityUpdatedAt } = week;
 
   return (
-    <WeekHeading dates={week ?? weekDates(new Date())} showUpdated={Boolean(week?.activity)}>
-      {week && activity ? (
-        <WeeklySummary
-          key={week.updated}
-          updated={week.updated}
-          hasScans={activity.attempts + activity.completed + activity.failed + activity.saved
-            + activity.retries + activity.flagged + activity.corrected + activity.abandoned > 0}
-          activity={{
-            meals: activity.meals,
-            previousMeals: activity.previousMeals,
-            saved: activity.saved,
-            versionedSaves: activity.versionedSaves,
-            attempts: activity.attempts,
-            completed: activity.completed,
-            failed: activity.failed,
-            setupsStarted: activity.setupsStarted,
-            setupsFinished: activity.setupsFinished,
-          }}
-        >
-          {membership}
-        </WeeklySummary>
-      ) : (
-        <>
-          <ReportStatus />
-          {membership}
-        </>
-      )}
-    </WeekHeading>
+    <WeeklyHome source={activity || week.membership ? "supabase" : undefined}>
+      <WeekHeading dates={week} showUpdated={Boolean(activity)} today={week.today}>
+        {activity && activityUpdatedAt ? (
+          <>
+            {week.updated !== week.today && <ReportStatus showsEarlierReport />}
+            <WeeklySummary
+              key={activityUpdatedAt}
+              updated={week.updated}
+              updatedAt={activityUpdatedAt}
+              hasScans={activity.attempts + activity.completed + activity.failed + activity.saved
+                + activity.retries + activity.flagged + activity.corrected + activity.abandoned > 0}
+              activity={{
+                meals: activity.meals,
+                previousMeals: activity.previousMeals,
+                saved: activity.saved,
+                versionedSaves: activity.versionedSaves,
+                attempts: activity.attempts,
+                completed: activity.completed,
+                failed: activity.failed,
+                setupsStarted: activity.setupsStarted,
+                setupsFinished: activity.setupsFinished,
+              }}
+            >
+              {membership}
+            </WeeklySummary>
+          </>
+        ) : (
+          <>
+            <ReportStatus />
+            {membership}
+          </>
+        )}
+      </WeekHeading>
+    </WeeklyHome>
   );
 }
 
@@ -194,25 +213,11 @@ function GuideWithoutReport() {
   );
 }
 
-export default async function OwnerGuidePage({ searchParams }: OwnerGuidePageProps) {
-  const authenticated = await isOwnerAuthenticated();
-  const query = await searchParams;
-
-  if (!authenticated) {
-    return <LoginView hasError={query.error === "incorrect-password"} />;
-  }
-
-  // Keep the original guide available until reporting is configured.
-  if (!process.env.OWNER_POSTHOG_QUERY_KEY?.trim()) {
-    return <GuideWithoutReport />;
-  }
-
+function WeeklyHome({ children, source }: { children: ReactNode; source?: "supabase" }) {
   return (
     <GuideShell>
-      <div className={styles.weeklyHome}>
-        <Suspense fallback={<WeekHeading dates={weekDates(new Date())}><ReportStatus loading /></WeekHeading>}>
-          <WeeklyReport />
-        </Suspense>
+      <div className={styles.weeklyHome} data-report-source={source}>
+        {children}
         <section className={weekly.shortcuts}>
           <h2 className={weekly.topics}>Your usual shortcuts</h2>
           <div className={weekly.quick}>
@@ -227,5 +232,24 @@ export default async function OwnerGuidePage({ searchParams }: OwnerGuidePagePro
         </section>
       </div>
     </GuideShell>
+  );
+}
+
+export default async function OwnerGuidePage({ searchParams }: OwnerGuidePageProps) {
+  const authenticated = await isOwnerAuthenticated();
+  const query = await searchParams;
+
+  if (!authenticated) {
+    return <LoginView hasError={query.error === "incorrect-password"} />;
+  }
+
+  return (
+    <Suspense fallback={
+      <WeeklyHome>
+        <WeekHeading dates={weekDates(new Date())}><ReportStatus loading /></WeekHeading>
+      </WeeklyHome>
+    }>
+      <WeeklyReport />
+    </Suspense>
   );
 }
