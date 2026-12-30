@@ -75,9 +75,28 @@ test("keeps an earlier activity window and a current membership snapshot indepen
   assert.equal(week.start, "2026-12-22");
   assert.equal(week.end, "2026-12-28");
   assert.equal(week.activityUpdatedAt, "2026-12-29T12:34:56.000Z");
+  assert.equal(week.activityDelayed, true);
   assert.equal(week.activity.meals, 35);
   assert.equal(week.activity.versions.length, 2);
   assert.deepEqual(week.membership, membershipRow.payload);
+});
+
+test("allows the scheduled update and retry before flagging yesterday’s activity as delayed", () => {
+  const times = [
+    ["2026-12-30T06:00:00Z", false],
+    ["2026-12-30T12:19:59Z", false],
+    ["2026-12-30T12:20:00Z", true],
+  ];
+  for (const [instant, delayed] of times) {
+    const week = readOwnerWeek([activityRow], new Date(instant));
+    assert.equal(week.activityDelayed, delayed, instant);
+    assert.equal(week.updated, "2026-12-29", instant);
+  }
+
+  const older = { ...activityRow, as_of: "2026-12-28" };
+  assert.equal(readOwnerWeek([older], new Date(times[0][0])).activityDelayed, true);
+  const current = { ...activityRow, as_of: "2026-12-30" };
+  assert.equal(readOwnerWeek([current], new Date(times[2][0])).activityDelayed, false);
 });
 
 test("keeps either healthy source visible when the other is missing or invalid", () => {

@@ -92,6 +92,7 @@ export function readOwnerWeek(rows: OwnerReportRow[], now: Date): OwnerWeek {
     today: current.updated,
     activity: null,
     activityUpdatedAt: null,
+    activityDelayed: false,
     membership: membership && membership.asOf === snapshot?.as_of && membership.asOf <= current.updated
       ? membership
       : null,
@@ -102,11 +103,15 @@ export function readOwnerWeek(rows: OwnerReportRow[], now: Date): OwnerWeek {
 
   try {
     const { totals, funnels, versions } = report.payload;
+    // The refresh and retry run at 12:00 and 12:15 UTC. Allow five minutes for the retry to finish.
+    const updateDeadline = Date.parse(`${week.today}T12:20:00Z`);
     return {
       ...week,
       ...reportDates(report.as_of),
       activity: parseActivity(totals, funnels, versions),
       activityUpdatedAt: new Date(report.updated_at).toISOString(),
+      activityDelayed: report.as_of < current.end ||
+        (report.as_of === current.end && now.getTime() >= updateDeadline),
     };
   } catch {
     return week;

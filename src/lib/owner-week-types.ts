@@ -53,5 +53,6 @@ export type OwnerWeek = {
   today: string;
   activity: WeeklyActivity | null;
   activityUpdatedAt: string | null;
+  activityDelayed: boolean;
   membership: MembershipSnapshot | null;
 };

@@ -150,7 +150,7 @@ async function WeeklyReport() {
       <WeekHeading dates={week} showUpdated={Boolean(activity)} today={week.today}>
         {activity && activityUpdatedAt ? (
           <>
-            {week.updated !== week.today && <ReportStatus showsEarlierReport />}
+            {week.activityDelayed && <ReportStatus showsEarlierReport />}
             <WeeklySummary
               key={activityUpdatedAt}
               updated={week.updated}
